@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Idle Money Tycoon 5.1</title>
+<style>
+:root{--bg:#090d16;--panel:#131b2b;--panel2:#1a2639;--line:#283750;--txt:#edf3ff;--muted:#91a2bd;--red:#ef4444;--green:#32d583;--gold:#f7c65b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0d1422,#080b12);color:var(--txt);font:15px Arial,sans-serif}
+header{padding:18px 15px 14px;background:#101827;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:21px;margin:0 0 10px} .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--panel2);padding:10px;border-radius:12px;border:1px solid var(--line)}.stat small{color:var(--muted);display:block;margin-bottom:4px}.stat b{font-size:17px}
+nav{display:flex;gap:7px;overflow-x:auto;padding:10px;background:#0d1421;position:sticky;top:111px;z-index:4;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;background:#1a2639;color:#cbd6e8;border:1px solid #2b3a54;border-radius:10px;padding:10px 12px}
+nav button.active{background:#a92832;color:white;border-color:#e34b55}
+main{padding:14px;max-width:850px;margin:auto}.page{display:none}.page.active{display:block}
+h2{font-size:20px;margin:5px 0 13px}.hint{color:var(--muted);line-height:1.45}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin:10px 0}
+.card h3{margin:0 0 7px;font-size:16px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.4}
+button.action{background:#b52f3b;color:white;border:0;border-radius:10px;padding:11px 13px;font-weight:bold}
+button.action:disabled{opacity:.4}button.secondary{background:#27364e;color:#e8efff}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #34445e;background:#0c1421;color:white;margin:6px 0 10px}
+.progress{height:8px;background:#26344a;border-radius:9px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;background:var(--green)}
+.good{color:var(--green)}.gold{color:var(--gold)}.danger{color:#ff737d}.tag{font-size:11px;color:var(--gold);border:1px solid #69552d;border-radius:20px;padding:4px 7px}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid .card{margin:0}
+footer{text-align:center;color:#71829e;padding:22px;font-size:12px}
+@media(max-width:420px){.row{align-items:flex-start}.row button{max-width:116px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>🏙️ Idle Money Tycoon <span style="color:#ff6974">5.1</span></h1>
+<div class="stats">
+ <div class="stat"><small>💰 Баланс</small><b id="money">0 ₽</b></div>
+ <div class="stat"><small>📈 Доход в минуту</small><b id="income">0 ₽</b></div>
+ <div class="stat"><small>⭐ Уровень</small><b id="level">1</b></div>
+ <div class="stat"><small>🏦 В банке</small><b id="depositTotal">0 ₽</b></div>
+</div>
+</header>
+<nav id="nav"></nav>
+<main id="pages">
+<section class="page active" id="home"><h2>Главная</h2>
+ <div class="card"><h3>Твой бизнес-империум</h3><p class="hint">Развивай компании, покупай недвижимость, инвестируй и выполняй задания. Доход начисляется автоматически.</p>
+ <div class="row"><span>Общий капитал</span><b id="netWorth">0 ₽</b></div><div class="row"><span>Всего заработано</span><b id="earned">0 ₽</b></div><div class="row"><span>Престиж</span><b id="prestige">0</b></div></div>
+ <div class="card"><h3>⏱️ Быстрый заработок</h3><p class="hint">Нажми, чтобы получить небольшую сумму.</p><button class="action" onclick="work()">Заработать 500 ₽</button></div>
+ <div class="card"><h3>📊 Финансовое состояние</h3><div class="row"><span>Расходы в минуту</span><b id="expenses">0 ₽</b></div><div class="row"><span>Долг по кредиту</span><b id="debt">0 ₽</b></div></div>
+</section>
+<section class="page" id="business"><h2>🏢 Бизнес</h2><div id="businessList"></div></section>
+<section class="page" id="transport"><h2>🚚 Транспортная компания</h2><div class="card"><h3>Заказы на перевозку</h3><p class="hint">Выполняй рейсы и получай оплату. Для рейса нужна подходящая машина.</p><div id="transportInfo"></div><button class="action" onclick="startRoute()">Начать рейс</button></div><div id="fleet"></div></section>
+<section class="page" id="property"><h2>🏠 Недвижимость</h2><p class="hint">Покупай объекты, чтобы получать пассивный доход.</p><div id="propertyList"></div></section>
+<section class="page" id="bank"><h2>🏦 Банк</h2><div class="card"><h3>Депозит</h3><p class="hint">Внеси деньги на депозит. Проценты начисляются каждый игровой час (ускоренно: раз в минуту).</p><div class="row"><span>На депозите</span><b id="bankBalance">0 ₽</b></div><label>Сумма вклада</label><input id="depositAmount" type="number" min="1" placeholder="Например, 10000"><button class="action" onclick="deposit()">Положить</button> <button class="action secondary" onclick="withdraw()">Снять всё</button><p class="good">Ставка: 0,5% в минуту</p></div>
+<div class="card"><h3>Кредит</h3><p class="hint">Кредит поможет ускорить развитие, но долг нужно будет вернуть.</p><input id="loanAmount" type="number" min="1" placeholder="Сумма кредита"><button class="action" onclick="takeLoan()">Взять кредит</button> <button class="action secondary" onclick="repayLoan()">Погасить 10 000 ₽</button></div></section>
+<section class="page" id="investments"><h2>📈 Инвестиции</h2><p class="hint">Рискованный рынок. Стоимость активов меняется каждую минуту.</p><div id="market"></div></section>
+<section class="page" id="contracts"><h2>📦 Контракты перевозок</h2><p class="hint">Выбирай заказы по своему автопарку. Выполненные контракты дают деньги и опыт.</p><div id="contractList"></div></section>
+<section class="page" id="events"><h2>🌩️ События экономики</h2><div class="card"><h3>Последнее событие</h3><p id="eventText" class="hint">Пока всё спокойно.</p><p class="hint">События происходят время от времени и могут влиять на доход, расходы и баланс.</p></div><div id="eventHistory"></div></section>
+<section class="page" id="tasks"><h2>🎯 Задания и достижения</h2><div id="taskList"></div></section>
+<section class="page" id="cars"><h2>🚘 Автопарк</h2><div id="carList"></div></section>
+<section class="page" id="corporation"><h2>🏙️ Корпорация</h2><div class="card"><h3>Создание корпорации</h3><p class="hint">Открой собственную корпорацию и получай бонус к доходу.</p><div class="row"><span>Статус</span><b id="corpStatus">Не создана</b></div><button class="action" onclick="createCorp()">Создать за 2 000 000 ₽</button></div></section>
+<section class="page" id="staff"><h2>👷 Персонал</h2><div id="staffList"></div></section>
+<section class="page" id="upgrades"><h2>⚙️ Улучшения</h2><div id="upgradeList"></div><div class="card"><h3>🏗️ Расширение предприятий</h3><p class="hint">Расширение увеличивает доход всех бизнесов, но повышает их обслуживание.</p><div class="row"><span>Уровень расширения</span><b id="expansionLevel">0</b></div><button class="action" onclick="expandEmpire()">Расширить за <span id="expansionCost">250 000 ₽</span></button></div></section>
+<section class="page" id="promo"><h2>🎁 Промокоды</h2><div class="card"><p class="hint">Введи промокод. Каждый код можно использовать только один раз.</p><input id="promoInput" placeholder="Введи промокод"><button class="action" onclick="usePromo()">Активировать</button><p id="promoMessage"></p></div></section>
+<section class="page" id="admin"><h2>🔐 Панель администратора</h2><div class="card" id="adminLogin"><p class="hint">Вход в административную панель.</p><input id="adminPin" type="password" placeholder="PIN администратора"><button class="action" onclick="adminEnter()">Войти</button><p id="adminMsg"></p></div><div id="adminPanel" style="display:none">
+<div class="card"><h3>Управление балансом</h3><input id="adminMoney" type="number" placeholder="Сумма"><button class="action" onclick="adminGive()">Выдать деньги</button> <button class="action secondary" onclick="adminTake()">Забрать деньги</button></div>
+<div class="card"><h3>Создать промокод</h3><input id="newCode" placeholder="Название промокода"><input id="newReward" type="number" placeholder="Награда в ₽"><button class="action" onclick="adminCreateCode()">Создать промокод</button><div id="adminCodes"></div></div>
+<div class="card"><h3>Настройки игры</h3><button class="action secondary" onclick="adminBonus()">Удвоить доход на 10 минут</button> <button class="action secondary" onclick="save()">Сохранить</button><p class="hint">PIN по умолчанию: 7777. Для публичной игры перенеси админ-проверку и промокоды на сервер.</p></div>
+</div></section>
+</main><footer>Idle Money Tycoon 5.1 • Автосохранение включено</footer>
+<script>
+const KEY='idleMoney5';
+const businesses=[
+ {id:'lemon',name:'🍋 Лимонадная',cost:1000,inc:30,desc:'Первый маленький бизнес.'},
+ {id:'shop',name:'🛒 Мини-маркет',cost:10000,inc:220,desc:'Стабильная ежедневная торговля.'},
+ {id:'cafe',name:'🍔 Ресторан',cost:75000,inc:1300,desc:'Популярное заведение.'},
+ {id:'factory',name:'🏭 Завод',cost:500000,inc:9500,desc:'Крупное производство.'},
+ {id:'bankbiz',name:'🏦 Частный банк',cost:2500000,inc:42000,desc:'Финансовая организация.'},
+ {id:'hotel',name:'🏨 Отель',cost:12000000,inc:190000,desc:'Гостиничный бизнес.'},
+ {id:'airline',name:'✈️ Авиакомпания',cost:80000000,inc:1200000,desc:'Большой бизнес.'}
+];
+const properties=[
+ {id:'room',name:'Комната',cost:50000,inc:500,desc:'Небольшая аренда.'},
+ {id:'flat',name:'Квартира',cost:350000,inc:4200,desc:'Доход от аренды.'},
+ {id:'house',name:'Загородный дом',cost:1800000,inc:25000,desc:'Премиальная недвижимость.'},
+ {id:'office',name:'Офисный центр',cost:12000000,inc:190000,desc:'Аренда офисов.'},
+ {id:'plant',name:'Промышленный завод',cost:65000000,inc:950000,desc:'Крупный объект.'},
+ {id:'tower',name:'Небоскрёб',cost:350000000,inc:6000000,desc:'Вершина недвижимости.'}
+];
+const cars=[
+ {id:'sprinter',name:'🚐 Mercedes Sprinter',cost:50000,desc:'Перевозит небольшие грузы.'},
+ {id:'truck',name:'🚚 Обычная фура',cost:100000,desc:'Стандартные перевозки.'},
+ {id:'daf',name:'🚛 DAF',cost:300000,desc:'Для дорогих контрактов.'}
+];
+const upgrades=[
+ {id:'office',name:'Новый офис',cost:25000,desc:'+10% к доходу'},
+ {id:'automation',name:'Автоматизация',cost:150000,desc:'+25% к доходу'},
+ {id:'marketing',name:'Реклама',cost:500000,desc:'+50% к доходу'}
+];
+const tasks=[
+ {id:'first',name:'Первый бизнес',desc:'Купи любой бизнес',reward:5000,check:s=>Object.values(s.biz).some(v=>v>0)},
+ {id:'five',name:'Предприниматель',desc:'Купи 5 бизнесов',reward:25000,check:s=>Object.values(s.biz).reduce((a,b)=>a+b,0)>=5},
+ {id:'property',name:'Домовладелец',desc:'Купи недвижимость',reward:15000,check:s=>Object.values(s.prop).some(v=>v>0)},
+ {id:'million',name:'Первый миллион',desc:'Накопи 1 000 000 ₽',reward:50000,check:s=>s.money>=1000000},
+ {id:'fleet',name:'Логист',desc:'Купи любой транспорт',reward:20000,check:s=>Object.values(s.cars).some(v=>v>0)},
+ {id:'bank',name:'Банкир',desc:'Положи деньги на депозит',reward:10000,check:s=>s.deposit>0}
+];
+const defaultState=()=>({money:25000,earned:0,level:1,prestige:0, biz:{},prop:{},cars:{},staff:0,upgrades:{},deposit:0,debt:0,invest:{},corp:false,done:{},used:[],codes:{TYCOON10:10000000,START10M:10000000,MONEY10M:10000000,BUSINESS10:10000000,TRUCK10M:10000000,DAF10M:10000000,SPRINTER10:10000000,MILLION10:10000000,RICH2026:10000000,GOLDEN10:10000000},bonusUntil:0,expansion:0,contractsDone:0,eventHistory:[],lastEvent:0,last:Date.now()});
+let s=load();
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY));return x?{...defaultState(),...x}:defaultState()}catch(e){return defaultState()}}
+function save(){s.last=Date.now();localStorage.setItem(KEY,JSON.stringify(s));render()}
+function fmt(n){return Math.floor(n||0).toLocaleString('ru-RU')+' ₽'}
+function count(o){return Object.values(o||{}).reduce((a,b)=>a+b,0)}
+function baseIncome(){let n=0;businesses.forEach(x=>n+=(s.biz[x.id]||0)*x.inc);properties.forEach(x=>n+=(s.prop[x.id]||0)*x.inc);let mult=1+(s.staff*.05)+(s.prestige*.1)+(s.corp?.25:0)+(s.expansion*.15);if(s.upgrades.office)mult+=.1;if(s.upgrades.automation)mult+=.25;if(s.upgrades.marketing)mult+=.5;if(Date.now()<s.bonusUntil)mult*=2;return n*mult}
+function expenses(){
+ let businessCosts=businesses.reduce((a,x)=>a+(s.biz[x.id]||0)*Math.max(3,Math.round(x.inc*.12)),0);
+ let propertyCosts=properties.reduce((a,x)=>a+(s.prop[x.id]||0)*Math.max(5,Math.round(x.inc*.08)),0);
+ let fleetCosts=(s.cars.sprinter||0)*25+(s.cars.truck||0)*55+(s.cars.daf||0)*90;
+ let expansionCosts=s.expansion*250;
+ return s.staff*10+businessCosts+propertyCosts+fleetCosts+expansionCosts;
+}
+function addMoney(n){s.money+=n;s.earned+=n}
+function work(){addMoney(500);save()}
+function buy(type,id){let item=[...businesses,...properties,...cars].find(x=>x.id===id);if(!item||s.money<item.cost)return; s.money-=item.cost;if(type==='biz')s.biz[id]=(s.biz[id]||0)+1;if(type==='prop')s.prop[id]=(s.prop[id]||0)+1;if(type==='cars')s.cars[id]=(s.cars[id]||0)+1;save()}
+function buyUpgrade(id){let u=upgrades.find(x=>x.id===id);if(s.upgrades[id]||s.money<u.cost)return;s.money-=u.cost;s.upgrades[id]=true;save()}
+function deposit(){let n=Math.floor(Number(document.getElementById('depositAmount').value));if(n>0&&n<=s.money){s.money-=n;s.deposit+=n;save()}}
+function withdraw(){s.money+=s.deposit;s.deposit=0;save()}
+function takeLoan(){let n=Math.floor(Number(document.getElementById('loanAmount').value));if(n>0&&n<=10000000){s.money+=n;s.debt+=n;save()}}
+function repayLoan(){let n=Math.min(10000,s.debt,s.money);s.money-=n;s.debt-=n;save()}
+function startRoute(){let has=count(s.cars);if(!has){alert('Сначала купи транспорт в автопарке.');return}let reward=25000;if(s.cars.daf)reward=90000;else if(s.cars.truck)reward=50000;addMoney(reward);alert('Рейс завершён! Получено '+fmt(reward));save()}
+function createCorp(){if(!s.corp&&s.money>=2000000){s.money-=2000000;s.corp=true;save()}}
+function hire(){let cost=5000*(s.staff+1);if(s.money>=cost){s.money-=cost;s.staff++;save()}}
+function usePromo(){let code=document.getElementById('promoInput').value.trim().toUpperCase(),msg=document.getElementById('promoMessage');if(s.used.includes(code)){msg.textContent='Этот промокод уже использован.';return}if(!s.codes[code]){msg.textContent='Промокод не найден.';return}let reward=s.codes[code];addMoney(reward);s.used.push(code);msg.textContent='Успешно! Получено '+fmt(reward);save()}
+function adminEnter(){if(document.getElementById('adminPin').value==='2468'){document.getElementById('adminPanel').style.display='block';document.getElementById('adminLogin').style.display='none';renderAdmin()}else document.getElementById('adminMsg').textContent='Неверный PIN.'}
+function adminGive(){let n=Number(document.getElementById('adminMoney').value);if(n>0){addMoney(n);save()}}
+function adminTake(){let n=Number(document.getElementById('adminMoney').value);if(n>0){s.money=Math.max(0,s.money-n);save()}}
+function adminCreateCode(){let c=document.getElementById('newCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),r=Math.floor(Number(document.getElementById('newReward').value));if(c.length<4||r<1||s.codes[c]){alert('Проверь код и награду. Код должен быть новым и содержать минимум 4 символа.');return}s.codes[c]=r;save();renderAdmin();document.getElementById('newCode').value='';document.getElementById('newReward').value=''}
+function renderAdmin(){let el=document.getElementById('adminCodes');if(el)el.innerHTML=Object.entries(s.codes).map(([c,r])=>`<p>${c} — ${fmt(r)} ${s.used.includes(c)?'<span class="danger">(использован)</span>':'<span class="good">(активен)</span>'}</p>`).join('')}
+function adminBonus(){s.bonusUntil=Date.now()+600000;save()}
+function buyInvest(id){let a=s.invest[id]||0,cost=assets[id].price;if(s.money>=cost){s.money-=cost;s.invest[id]=(s.invest[id]||0)+1;save()}}
+const assets={gold:{name:'🥇 Золото',price:15000},tech:{name:'💻 Технологии',price:50000},energy:{name:'⚡ Энергетика',price:100000}};
+function checkTasks(){tasks.forEach(t=>{if(!s.done[t.id]&&t.check(s)){s.done[t.id]=true;addMoney(t.reward)}})}
+function renderList(el,items,type,owned){el.innerHTML=items.map(x=>{let n=s[owned][x.id]||0;return `<div class="card"><div class="row"><div><h3>${x.name}</h3><p>${x.desc}</p><p class="good">Доход: ${fmt(x.inc||0)}/мин ${n?' • Куплено: '+n:''}</p><b>${fmt(x.cost)}</b></div><button class="action" ${s.money<x.cost?'disabled':''} onclick="buy('${type}','${x.id}')">Купить</button></div></div>`}).join('')}
+
+const contractData=[
+ {id:'veg',name:'🥕 Овощи и фрукты',vehicle:'sprinter',reward:18000,need:'Sprinter'},
+ {id:'goods',name:'📦 Городской груз',vehicle:'truck',reward:42000,need:'Обычная фура'},
+ {id:'heavy',name:'🏗️ Тяжёлый груз DAF',vehicle:'daf',reward:95000,need:'DAF'}
+];
+function doContract(id){
+ let c=contractData.find(x=>x.id===id);
+ if(!c || !(s.cars[c.vehicle]||0)){alert('Для этого контракта нужен транспорт: '+c.need);return}
+ let reward=Math.round(c.reward*(1+s.contractsDone*.025));
+ addMoney(reward);s.contractsDone++;s.level=Math.max(1,Math.floor(s.earned/100000)+1);
+ alert('Контракт выполнен! Получено '+fmt(reward));
+ save();
+}
+function expandEmpire(){
+ let cost=Math.round(250000*Math.pow(2.15,s.expansion));
+ if(s.money<cost){alert('Недостаточно денег. Нужно '+fmt(cost));return}
+ s.money-=cost;s.expansion++;save();
+}
+function triggerEvent(){
+ const now=Date.now();
+ if(now-s.lastEvent<180000)return;
+ const events=[
+  {name:'📈 Рост спроса',text:'Спрос вырос! Бизнес принёс дополнительную прибыль.',run:()=>addMoney(Math.max(1000,baseIncome()*2))},
+  {name:'🧾 Внеплановая проверка',text:'Проверка предприятий: пришлось оплатить штраф.',run:()=>s.money=Math.max(0,s.money-Math.max(500,baseIncome()*.7))},
+  {name:'⛽ Рост цен на топливо',text:'Топливо подорожало. Расходы автопарка увеличились на этот период.',run:()=>{let fee=(s.cars.sprinter||0)*500+(s.cars.truck||0)*1200+(s.cars.daf||0)*1800;s.money=Math.max(0,s.money-fee)}},
+  {name:'🤝 Выгодный заказ',text:'Крупный клиент оплатил срочный заказ!',run:()=>addMoney(Math.max(2500,baseIncome()*1.5))},
+  {name:'🔧 Поломка оборудования',text:'Потребовался ремонт оборудования.',run:()=>s.money=Math.max(0,s.money- Math.max(1000,expenses()*15))}
+ ];
+ let e=events[Math.floor(Math.random()*events.length)];
+ e.run();s.lastEvent=now;s.eventHistory.unshift({name:e.name,text:e.text,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+ s.eventHistory=s.eventHistory.slice(0,8);
+ document.getElementById('eventText').textContent=e.text;
+}
+function renderContracts(){
+ document.getElementById('contractList').innerHTML=contractData.map(c=>{
+ let owned=s.cars[c.vehicle]||0;
+ return `<div class="card"><div class="row"><div><h3>${c.name}</h3><p>Требуется: ${c.need} • В наличии: ${owned}</p><b class="good">Награда: ${fmt(Math.round(c.reward*(1+s.contractsDone*.025)))}</b></div><button class="action" ${owned<1?'disabled':''} onclick="doContract('${c.id}')">Выполнить</button></div></div>`;
+ }).join('')+`<div class="card"><p>Выполнено контрактов: <b>${s.contractsDone}</b></p></div>`;
+}
+function renderEvents(){
+ document.getElementById('eventHistory').innerHTML=(s.eventHistory||[]).map(e=>`<div class="card"><div class="row"><b>${e.name}</b><span class="tag">${e.time}</span></div><p class="hint">${e.text}</p></div>`).join('')||'<p class="hint">История событий пока пуста.</p>';
+}
+
+function render(){checkTasks();document.getElementById('money').textContent=fmt(s.money);document.getElementById('income').textContent=fmt(baseIncome());document.getElementById('level').textContent=s.level;document.getElementById('depositTotal').textContent=fmt(s.deposit);document.getElementById('bankBalance').textContent=fmt(s.deposit);document.getElementById('netWorth').textContent=fmt(s.money+s.deposit-s.debt+s.earned*.0);document.getElementById('earned').textContent=fmt(s.earned);document.getElementById('prestige').textContent=s.prestige;document.getElementById('expenses').textContent=fmt(expenses());document.getElementById('debt').textContent=fmt(s.debt);
+renderList(document.getElementById('businessList'),businesses,'biz','biz');renderList(document.getElementById('propertyList'),properties,'prop','prop');renderList(document.getElementById('carList'),cars,'cars','cars');renderList(document.getElementById('upgradeList'),upgrades.map(x=>({...x,cost:x.cost})).filter(x=>!s.upgrades[x.id]),'upgrades','upgrades');
+document.getElementById('transportInfo').innerHTML=`<p>Машин в автопарке: <b>${count(s.cars)}</b></p><p>Обычная фура: ${s.cars.truck||0} • DAF: ${s.cars.daf||0} • Sprinter: ${s.cars.sprinter||0}</p>`;
+document.getElementById('fleet').innerHTML='<p class="hint">Покупай транспорт во вкладке «Автопарк».</p>';
+document.getElementById('staffList').innerHTML=`<div class="card"><h3>Сотрудники: ${s.staff}</h3><p>Каждый сотрудник увеличивает доход на 5% и стоит ${fmt(5000*(s.staff+1))}. Расходы: 10 ₽/мин за каждого.</p><button class="action" onclick="hire()">Нанять сотрудника</button></div>`;
+document.getElementById('market').innerHTML=Object.entries(assets).map(([id,a])=>`<div class="card"><div class="row"><div><h3>${a.name}</h3><p>У тебя: ${s.invest[id]||0} шт. • Цена: ${fmt(a.price)}</p></div><button class="action" onclick="buyInvest('${id}')" ${s.money<a.price?'disabled':''}>Купить</button></div></div>`).join('');
+document.getElementById('taskList').innerHTML=tasks.map(t=>`<div class="card"><div class="row"><div><h3>${t.name}</h3><p>${t.desc}</p><b class="gold">Награда: ${fmt(t.reward)}</b></div><b class="${s.done[t.id]?'good':'hint'}">${s.done[t.id]?'Выполнено':'В процессе'}</b></div></div>`).join('');
+document.getElementById('corpStatus').textContent=s.corp?'Создана ✓':'Не создана';
+document.getElementById('expansionLevel').textContent=s.expansion||0;
+document.getElementById('expansionCost').textContent=fmt(Math.round(250000*Math.pow(2.15,s.expansion||0)));
+renderContracts();renderEvents();if(document.getElementById('adminPanel').style.display!=='none')renderAdmin();
+}
+const tabs=[['home','Главная'],['business','Бизнес'],['transport','Транспорт'],['property','Недвижимость'],['bank','Банк'],['investments','Инвестиции'],['contracts','Контракты'],['events','События'],['tasks','Задания'],['cars','Автопарк'],['corporation','Корпорация'],['staff','Персонал'],['upgrades','Улучшения'],['promo','Промокод'],['admin','Админ']];
+document.getElementById('nav').innerHTML=tabs.map(([id,n],i)=>`<button class="${i===0?'active':''}" onclick="showTab('${id}',this)">${n}</button>`).join('');
+function showTab(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function tick(){let now=Date.now(),mins=Math.min(60,(now-s.last)/60000);if(mins>0){let earned=baseIncome()*mins,expense=expenses()*mins;addMoney(Math.max(0,earned-expense));s.deposit+=s.deposit*.005*mins;s.debt+=s.debt*.001*mins;s.level=Math.max(1,Math.floor(s.earned/100000)+1);s.last=now;triggerEvent();save()}else render()}
+setInterval(tick,10000);render();save();
+</script>
+</body></html>
